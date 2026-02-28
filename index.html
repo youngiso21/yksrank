@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YKS Ranker | Tactical Exam Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+</head>
+
+<body>
+    <!-- Login Overlay -->
+    <div id="auth-overlay" class="auth-overlay active">
+        <div class="auth-box glass-panel">
+            <h1 class="brand-title">YKS <span class="highlight">ANALİZ</span></h1>
+            <p class="auth-subtitle">Eğitimde Seviyeni Belirle</p>
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuth('login')">Giriş Yap</button>
+                <button class="auth-tab" onclick="switchAuth('register')">Kayıt Ol</button>
+            </div>
+
+            <form id="login-form" class="auth-form active">
+                <div class="input-group">
+                    <label>Kullanıcı Adı</label>
+                    <input type="text" id="login-username" required placeholder="Kullanıcı adınız...">
+                </div>
+                <div class="input-group">
+                    <label>Şifre</label>
+                    <input type="password" id="login-password" required placeholder="Gizli parolan...">
+                </div>
+                <button type="submit" class="btn-primary w-100">Sisteme Gir</button>
+            </form>
+
+            <form id="register-form" class="auth-form">
+                <div class="input-group">
+                    <label>Kullanıcı Adı</label>
+                    <input type="text" id="reg-username" required placeholder="Kullanıcı adınız...">
+                </div>
+                <div class="input-group">
+                    <label>Hedef Bölüm</label>
+                    <input type="text" id="reg-goal" required placeholder="Örn: Bilgisayar Müh...">
+                </div>
+                <div class="input-group">
+                    <label>Alan</label>
+                    <select id="reg-area">
+                        <option value="say">Sayısal</option>
+                        <option value="ea">Eşit Ağırlık</option>
+                        <option value="soz">Sözel</option>
+                        <option value="dil">Dil</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Şifre</label>
+                    <input type="password" id="reg-password" required placeholder="Şifren...">
+                </div>
+                <button type="submit" class="btn-primary w-100">Aramıza Katıl</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Structure -->
+    <div id="app-container" class="app-container hidden">
+        <!-- Dashboard Toolbar (Mobile/PC Toggle) -->
+        <div class="view-toggle-container">
+            <button id="view-toggle-btn" class="btn-secondary btn-sm" onclick="toggleViewMode()">
+                <span class="icon" id="view-toggle-icon">📱</span> <span id="view-toggle-text">Mobil Görünüm</span>
+            </button>
+        </div>
+        <!-- Sidebar -->
+        <nav class="sidebar glass-panel">
+            <div class="sidebar-header">
+                <h2>YKS <span class="highlight">ANALİZ</span></h2>
+            </div>
+            <div class="user-profile-mini">
+                <div class="avatar" id="nav-avatar"></div>
+                <div class="user-info-mini">
+                    <div class="username" id="nav-username">User</div>
+                    <div class="rank-badge" id="nav-rankbadge">Unranked</div>
+                </div>
+            </div>
+            <ul class="nav-links">
+                <li class="active" onclick="navigate('dashboard')">
+                    <span class="icon">📊</span> Genel Bakış
+                </li>
+                <li onclick="navigate('add-exam')">
+                    <span class="icon">✏️</span> Deneme Gir
+                </li>
+                <li onclick="navigate('my-exams')">
+                    <span class="icon">📈</span> Denemelerim
+                </li>
+                <li onclick="navigate('leaderboard')">
+                    <span class="icon">🏆</span> Liderlik Tablosu
+                </li>
+                <li onclick="navigate('schedule')">
+                    <span class="icon">📅</span> Haftalık Program
+                </li>
+                <li onclick="navigate('inventory')">
+                    <span class="icon">🎒</span> Envanter & Görevler
+                </li>
+                <li onclick="navigate('ai-pdf')">
+                    <span class="icon">🤖</span> AI Ders Asistanı
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <div class="theme-selector mb-4">
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Tema Seçimi:</p>
+                    <div class="theme-dots">
+                        <span class="theme-dot active" style="background:#0d1117" onclick="setTheme('dark')"></span>
+                        <span class="theme-dot" style="background:#5c1a1b" onclick="setTheme('red')"></span>
+                        <span class="theme-dot" style="background:#f0f0f0" onclick="setTheme('light')"></span>
+                    </div>
+                </div>
+                <button class="btn-secondary w-100" onclick="logout()">Çıkış Yap</button>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Topbar (Decorative) -->
+            <header class="topbar">
+                <div class="status-indicator">
+                    <div class="pulse-dot"></div>
+                    Sistem Çevrimiçi - Veriler Senkronize
+                </div>
+                <div class="rank-progress">
+                    <span>Rank İlerlemesi:</span>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="top-progress-fill" style="width: 0%"></div>
+                    </div>
+                    <span id="top-progress-text">0/500</span>
+                </div>
+            </header>
+
+            <!-- Views Container -->
+            <div class="views">
+                <!-- Dashboard View -->
+                <section id="view-dashboard" class="view active">
+                    <div class="dashboard-grid">
+                        <!-- Profile Card -->
+                        <div class="card glass-panel profile-card">
+                            <div class="rank-display">
+                                <h3 id="dash-rank-name">UNRANKED</h3>
+                                <div class="rank-icon" id="dash-rank-icon">❓</div>
+                                <p>Mevcut Puan: <strong class="highlight" id="dash-score">0</strong></p>
+                            </div>
+                            <div class="stats-row">
+                                <div class="stat-box">
+                                    <span>Toplam Deneme</span>
+                                    <h4 id="dash-total-exams">0</h4>
+                                </div>
+                                <div class="stat-box">
+                                    <span>Hedef</span>
+                                    <h4 id="dash-goal">Belirsiz</h4>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Analysis Chart -->
+                        <div class="card glass-panel chat-card line-chart-container"
+                            style="max-height: 400px; display: flex; flex-direction: column;">
+                            <h3>Genel Net Gelişimi</h3>
+                            <div style="flex: 1; min-height: 0; position: relative;">
+                                <canvas id="progressChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Add Exam View -->
+                <section id="view-add-exam" class="view">
+                    <div class="card glass-panel form-card">
+                        <h2>🎯 Yeni Deneme Kaydı</h2>
+                        <p class="subtitle">Elde ettiğin sonuçları gir, rank sisteminde yüksel.</p>
+
+                        <form id="add-exam-form">
+                            <div class="two-col">
+                                <div class="input-group">
+                                    <label>Deneme Adı / Yayın</label>
+                                    <input type="text" id="exam-name" required placeholder="Örn: Özdebir TYT 3">
+                                </div>
+                                <div class="input-group">
+                                    <label>Soru Dağılımı Sistemi</label>
+                                    <select id="exam-dist" onchange="updateExamDistributions()">
+                                        <option value="tyt-standard">Standart TYT (40-40-20-20)</option>
+                                        <option value="ayt-say">AYT Sayısal (40 Mat - 40 Fen)</option>
+                                        <option value="ayt-ea">AYT Eşit Ağırlık (40 Mat - 40 Edeb/Sos)</option>
+                                        <option value="deneme-sinavi">Deneme Sınavı (30 Edebiyat - 30 Matematik - 20
+                                            Sosyal - 20 Fen)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="exam-subjects-grid" id="subjects-container">
+                                <!-- Generated Dynamically by JS -->
+                            </div>
+
+                            <div class="submit-action">
+                                <button type="submit" class="btn-primary btn-large">⚡ Sonuçları Analiz Et ve
+                                    Kaydet</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- My Exams View -->
+                <section id="view-my-exams" class="view">
+                    <div class="section-header">
+                        <h2>📊 Geçmiş Denemelerim</h2>
+                    </div>
+
+                    <div id="exams-list" class="exams-list">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <!-- Tactical Advice Box -->
+                    <div class="card glass-panel tactical-tips mt-4 hidden" id="tactical-tips-box">
+                        <div class="tip-header">
+                            <span class="icon">💡</span>
+                            <h3>Sistem Önerisi (AI Algoritması)</h3>
+                        </div>
+                        <div class="tip-body" id="tip-content">
+                            <!-- Populated by JS based on weak subjects -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Leaderboard View -->
+                <section id="view-leaderboard" class="view">
+                    <div class="card glass-panel">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <div>
+                                <h2>🌍 Global Rank Tablosu</h2>
+                                <p class="subtitle">Platformdaki tüm savaşçılarla yarış. Kendi yerini gör.</p>
+                            </div>
+                            <button class="btn-secondary" onclick="refreshLeaderboard()">🔄 Tabloyu Yenile</button>
+                        </div>
+
+                        <!-- Bilgilendirme Kutusu -->
+                        <div class="info-box mt-4 mb-4"
+                            style="background: rgba(88, 166, 255, 0.1); padding: 1rem; border-radius: 8px; border: 1px dashed var(--accent);">
+                            <span class="icon">💡</span> <span
+                                style="font-size: 0.9rem; color: var(--text-secondary);">Burası herkesin ortak olduğu
+                                <strong>Global Liderlik Tablosu</strong>'dur. Deneme sonuçlarını girdiğin an verilerin
+                                buraya senkronize edilir.</span>
+                        </div>
+
+                        <div class="leaderboard-table-container">
+                            <table class="leaderboard-table">
+                                <thead>
+                                    <tr>
+                                        <th>Sıra</th>
+                                        <th>Kullanıcı</th>
+                                        <th>Rank</th>
+                                        <th>Puan</th>
+                                        <th>Toplam Deneme</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="leaderboard-body">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Schedule View -->
+                <section id="view-schedule" class="view">
+                    <div class="card glass-panel">
+                        <h2>📅 Haftalık Çalışma Programı</h2>
+                        <p class="subtitle">Çalışma, dinlenme ve eğlence vakitlerini planla.</p>
+
+                        <div class="schedule-container mt-4">
+                            <div class="days-tabs">
+                                <button class="day-tab active" onclick="switchDay('Pazartesi')">Pzt</button>
+                                <button class="day-tab" onclick="switchDay('Salı')">Sal</button>
+                                <button class="day-tab" onclick="switchDay('Çarşamba')">Çar</button>
+                                <button class="day-tab" onclick="switchDay('Perşembe')">Per</button>
+                                <button class="day-tab" onclick="switchDay('Cuma')">Cum</button>
+                                <button class="day-tab" onclick="switchDay('Cumartesi')">Cmt</button>
+                                <button class="day-tab" onclick="switchDay('Pazar')">Paz</button>
+                            </div>
+
+                            <div class="schedule-content mt-4">
+                                <div class="add-event-form glass-panel">
+                                    <h4>Yeni Görev Ekle</h4>
+                                    <form id="add-schedule-form" class="two-col" style="align-items: end;">
+                                        <div class="input-group mb-0">
+                                            <label>Başlangıç</label>
+                                            <input type="time" id="sch-start" required>
+                                        </div>
+                                        <div class="input-group mb-0">
+                                            <label>Bitiş</label>
+                                            <input type="time" id="sch-end" required>
+                                        </div>
+                                        <div class="input-group mb-0">
+                                            <label>Aktivite Adı</label>
+                                            <input type="text" id="sch-title" placeholder="Matematik, PC Oynama vb."
+                                                required>
+                                        </div>
+                                        <div class="input-group mb-0">
+                                            <label>Tür</label>
+                                            <select id="sch-type">
+                                                <option value="study">Çalışma 📚</option>
+                                                <option value="game">Oyun/Eğlence 🎮</option>
+                                                <option value="rest">Dinlenme ☕</option>
+                                            </select>
+                                        </div>
+                                        <button type="submit" class="btn-primary"
+                                            style="margin-bottom: 1rem;">Ekle</button>
+                                    </form>
+                                </div>
+
+                                <div class="timeline mt-4" id="schedule-timeline">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Inventory View -->
+                <section id="view-inventory" class="view">
+                    <div class="card glass-panel">
+                        <h2>🎒 Envanter ve Görevler</h2>
+                        <p class="subtitle">Açılmamış paketlerin ve aktif görevlerin burada yer alır.</p>
+
+                        <div class="mt-4">
+                            <h3>Açılmamış Paketler <span class="highlight" id="packs-count">0</span></h3>
+                            <div class="inventory-grid mt-4" id="packs-container">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-4" style="border-top: 1px solid var(--panel-border);">
+                            <h3>Aktif Görev Kartları (Challenges)</h3>
+                            <div class="inventory-grid mt-4" id="challenges-container">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- AI PDF Coach View -->
+                <section id="view-ai-pdf" class="view">
+                    <div class="card glass-panel ai-card">
+                        <div class="ai-header">
+                            <div class="ai-icon">🤖</div>
+                            <div class="ai-title-wrap">
+                                <h2>AI Ders Asistanı (PDF Analiz)</h2>
+                                <p>Ders notlarını (.pdf) yükle, senin için özetleyeyim ve sorarak test edeyim.</p>
+                            </div>
+                        </div>
+
+                        <div class="upload-zone" id="pdf-upload-zone">
+                            <input type="file" id="pdf-input" accept="application/pdf" class="hidden-input">
+                            <div class="upload-content" onclick="document.getElementById('pdf-input').click()">
+                                <span class="upload-icon">📄</span>
+                                <h3>PDF Dosyasını Seç veya Sürükle</h3>
+                                <p>Sadece .pdf formatı desteklenir</p>
+                            </div>
+                        </div>
+
+                        <div id="ai-processing" class="ai-processing hidden">
+                            <div class="spinner"></div>
+                            <p>AI Dökümanı Analiz Ediyor...</p>
+                            <div class="progress-bar">
+                                <div class="progress-fill simulated-fill"></div>
+                            </div>
+                        </div>
+
+                        <div id="ai-results" class="ai-results hidden">
+                            <div class="summary-box">
+                                <h3>📝 Otomatik Özet</h3>
+                                <p id="ai-summary-text">Özet buraya gelecek...</p>
+                            </div>
+                            <div class="questions-box">
+                                <h3>❓ Test Zamanı (AI Soruları)</h3>
+                                <div id="ai-questions-list">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="rank-up-modal" class="modal-overlay hidden">
+        <div class="modal-box glass-panel text-center">
+            <h2 class="highlight">RANK ATLATIN!</h2>
+            <div class="rank-icon large" id="modal-rank-icon">👑</div>
+            <h3 id="modal-rank-name">PLATINUM</h3>
+            <p id="modal-rank-desc">Tebrikler, performansın artıyor!</p>
+            <button class="btn-primary" onclick="closeModal('rank-up-modal')">Devam Et</button>
+        </div>
+    </div>
+
+    <!-- Notification system -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

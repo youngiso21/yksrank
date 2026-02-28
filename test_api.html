@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Test</title>
+</head>
+
+<body>
+    <h1>API Test</h1>
+    <button onclick="testJSONBlob()">Test 1: Normal JSONBlob</button>
+    <button onclick="testCorsProxy()">Test 2: CorsProxy</button>
+    <button onclick="testMyJson()">Test 3: api.myjson.online</button>
+    <button onclick="testJsonStorage()">Test 4: jsonstorage.net</button>
+
+    <pre id="log" style="background:#222;color:#0f0;padding:10px;height:400px;overflow:auto;"></pre>
+
+    <script>
+        function log(msg) {
+            document.getElementById('log').innerText += msg + "\n";
+            console.log(msg);
+        }
+
+        async function testJSONBlob() {
+            log("Testing Normal JSONBlob...");
+            try {
+                const res = await fetch("https://jsonblob.com/api/jsonBlob", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ test: 123 })
+                });
+                log("Status: " + res.status);
+                log("Location: " + res.headers.get('Location'));
+            } catch (e) { log("Error: " + e.message); }
+        }
+
+        async function testCorsProxy() {
+            log("Testing CorsProxy...");
+            try {
+                const res = await fetch("https://corsproxy.io/?https://jsonblob.com/api/jsonBlob", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ test: 123 })
+                });
+                log("Status: " + res.status);
+                log("Location: " + res.headers.get('Location'));
+                log("All Headers:");
+                for (let [k, v] of res.headers.entries()) log(k + ": " + v);
+            } catch (e) { log("Error: " + e.message); }
+        }
+
+        async function testMyJson() {
+            log("Testing MyJson Online...");
+            try {
+                const res = await fetch("https://api.myjson.online/v1/records", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ jsonData: { test: 123 } })
+                });
+                log("Status: " + res.status);
+                const data = await res.json();
+                log("Response: " + JSON.stringify(data));
+            } catch (e) { log("Error: " + e.message); }
+        }
+
+        async function testJsonStorage() {
+            log("Testing JsonStorage.net...");
+            try {
+                const res = await fetch("https://api.jsonstorage.net/v1/json", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                    body: JSON.stringify({ test: 123 })
+                });
+                log("Status: " + res.status);
+                const data = await res.json();
+                log("Response: " + JSON.stringify(data));
+            } catch (e) { log("Error: " + e.message); }
+        }
+    </script>
+</body>
+
+</html>
